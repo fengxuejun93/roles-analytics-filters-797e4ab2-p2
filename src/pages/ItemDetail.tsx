@@ -13,10 +13,15 @@ import {
   X,
   MessageSquare,
   CheckCircle,
+  User,
+  Eye,
+  FolderOpen,
+  Ban,
 } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { Header } from '../components/Header';
 import { StatusBadge } from '../components/StatusBadge';
+import { getPublisherName } from '../data/mockData';
 import { cn } from '../lib/utils';
 
 export function ItemDetail() {
@@ -40,12 +45,6 @@ export function ItemDetail() {
   const hasPendingIntent = intents.some(
     (i) => i.itemId === id && i.buyerId === currentUserId && i.status === 'pending',
   );
-  const getMyPublishedItems = () => items.filter((i) => i.publisherId === currentUserId);
-  const getReceivedIntents = () => {
-    const myItemIds = getMyPublishedItems().map((i) => i.id);
-    return intents.filter((i) => myItemIds.includes(i.itemId));
-  };
-  const receivedIntents = getReceivedIntents();
 
   const [isEditing, setIsEditing] = useState(false);
   const [editData, setEditData] = useState({
@@ -76,10 +75,24 @@ export function ItemDetail() {
 
   const isOwner = item.publisherId === currentUserId;
   const isDisabled = item.status !== 'active';
+
+  const getMyPublishedItems = () => items.filter((i) => i.publisherId === currentUserId);
+  const getReceivedIntents = () => {
+    const myItemIds = getMyPublishedItems().map((i) => i.id);
+    return intents.filter((i) => myItemIds.includes(i.itemId));
+  };
+  const receivedIntents = getReceivedIntents();
   const itemIntents = receivedIntents.filter((i) => i.itemId === item.id);
+
+  const itemFavoriteCount = favorites.filter((f) => f.itemId === item.id).length;
+  const itemIntentCount = intents.filter((i) => i.itemId === item.id && i.status !== 'cancelled').length;
+  const itemViewCount = 42 + parseInt(item.id.replace(/\D/g, ''), 10) * 7;
+
   const myIntentForThisItem = intents.find(
     (i) => i.itemId === item.id && i.buyerId === currentUserId && i.status === 'pending',
   );
+
+  const publisherName = getPublisherName(item.publisherId);
 
   const handleStartEdit = () => {
     setEditData({
@@ -153,24 +166,32 @@ export function ItemDetail() {
       <Header showBack />
       <main className="max-w-5xl mx-auto px-4 py-8">
         {item.status === 'offline' && (
-          <div className="mb-6 p-4 bg-slate-100 rounded-xl border border-slate-200 flex items-center gap-3">
-            <AlertTriangle className="w-5 h-5 text-slate-500 flex-shrink-0" />
-            <p className="text-slate-700">
-              该货品已下架，
-              {isOwner ? '您可以重新上架。' : '暂时无法发起置换意向。'}
-            </p>
+          <div className="mb-6 p-4 bg-slate-100 rounded-xl border border-slate-200 flex items-start gap-3">
+            <Ban className="w-5 h-5 text-slate-500 flex-shrink-0 mt-0.5" />
+            <div>
+              <p className="text-slate-800 font-medium">该货品已下架</p>
+              <p className="text-slate-600 text-sm mt-0.5">
+                {isOwner
+                  ? '您已将此货品下架，可点击下方「重新上架」恢复展示。下架期间其他用户无法发起置换意向。'
+                  : '发布者已将此货品下架，暂时无法发起置换意向。'}
+              </p>
+            </div>
           </div>
         )}
         {item.status === 'violation' && (
-          <div className="mb-6 p-4 bg-red-50 rounded-xl border border-red-200 flex items-center gap-3">
-            <AlertTriangle className="w-5 h-5 text-red-500 flex-shrink-0" />
+          <div className="mb-6 p-4 bg-red-50 rounded-xl border border-red-200 flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
             <div>
               <p className="text-red-800 font-medium">该货品因违规已被限制展示</p>
               {item.violationReason && (
                 <p className="text-red-600 text-sm mt-1">违规原因：{item.violationReason}</p>
               )}
               <p className="text-red-700 text-sm mt-1">
-                {isOwner ? '请联系平台运营进行申诉。' : '无法发起置换意向。'}
+                {isOwner
+                  ? '请联系平台运营进行申诉。违规期间无法发起置换意向。'
+                  : currentRole === 'operator'
+                  ? '您可以在下方操作区恢复该货品的展示。'
+                  : '该货品因违规无法发起置换意向。'}
               </p>
             </div>
           </div>
@@ -190,7 +211,7 @@ export function ItemDetail() {
             </div>
           </div>
 
-          <div className="space-y-6">
+          <div className="space-y-5">
             <div>
               {isEditing ? (
                 <input
@@ -200,19 +221,54 @@ export function ItemDetail() {
                   className="w-full text-2xl font-bold text-slate-900 border-b border-slate-200 pb-2 focus:outline-none focus:border-orange-500"
                 />
               ) : (
-                <h1 className="text-2xl font-bold text-slate-900 mb-2">{item.title}</h1>
+                <h1 className="text-2xl font-bold text-slate-900 mb-3">{item.title}</h1>
               )}
-              <div className="flex flex-wrap gap-3 text-sm text-slate-500">
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="w-4 h-4" />
+
+              <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm mb-4">
+                <div className="flex items-center gap-2">
+                  <FolderOpen className="w-4 h-4 text-slate-400" />
+                  <span className="text-slate-500">品类：</span>
+                  <span className="font-medium text-slate-800">{item.category}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <MapPin className="w-4 h-4 text-slate-400" />
+                  <span className="text-slate-500">城市：</span>
                   {fieldPlaceholder(item.city)}
+                </div>
+                <div className="flex items-center gap-2">
+                  <Tag className="w-4 h-4 text-slate-400" />
+                  <span className="text-slate-500">成色：</span>
+                  {fieldPlaceholder(item.condition)}
+                </div>
+                <div className="flex items-center gap-2">
+                  <Send className="w-4 h-4 text-slate-400" />
+                  <span className="text-slate-500">期望置换：</span>
+                  {fieldPlaceholder(item.expectedCategory)}
+                </div>
+                <div className="flex items-center gap-2">
+                  <User className="w-4 h-4 text-slate-400" />
+                  <span className="text-slate-500">发布者：</span>
+                  <span className="font-medium text-slate-800">{publisherName}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-slate-400 text-xs">📅</span>
+                  <span className="text-slate-500">发布时间：</span>
+                  <span className="font-medium text-slate-800">{item.createdAt}</span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-5 text-sm text-slate-500 pb-3 border-b border-slate-100">
+                <span className="inline-flex items-center gap-1">
+                  <Heart className="w-4 h-4 text-red-400" />
+                  {itemFavoriteCount} 收藏
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <Tag className="w-4 h-4" />
-                  {fieldPlaceholder(item.condition)}
+                  <Eye className="w-4 h-4 text-slate-400" />
+                  {itemViewCount} 浏览
                 </span>
-                <span className="text-orange-600 font-medium">
-                  期望：{fieldPlaceholder(item.expectedCategory)}
+                <span className="inline-flex items-center gap-1">
+                  <MessageSquare className="w-4 h-4 text-blue-400" />
+                  {itemIntentCount} 意向
                 </span>
               </div>
             </div>
@@ -330,78 +386,93 @@ export function ItemDetail() {
               )}
 
               {currentRole === 'buyer' && !isOwner && (
-                <div className="flex flex-wrap gap-3">
-                  <button
-                    onClick={() => toggleFavorite(item.id)}
-                    className={cn(
-                      'flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium transition-all',
-                      isFavorite
-                        ? 'bg-red-50 text-red-600 border border-red-200 hover:bg-red-100'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200',
-                    )}
-                  >
-                    <Heart className={cn('w-4 h-4', isFavorite && 'fill-current')} />
-                    {isFavorite ? '已收藏' : '收藏'}
-                  </button>
-                  {hasPendingIntent && myIntentForThisItem ? (
-                    <>
-                      <div className="flex items-center gap-2 px-4 py-2.5 bg-emerald-50 text-emerald-700 rounded-xl font-medium">
-                        <CheckCircle className="w-4 h-4" />
-                        已发起意向
-                      </div>
-                      <button
-                        onClick={handleCancelIntent}
-                        disabled={isLoading}
-                        className="flex items-center gap-2 px-4 py-2.5 bg-slate-100 text-slate-700 rounded-xl font-medium hover:bg-slate-200 transition-colors disabled:opacity-50"
-                      >
-                        <X className="w-4 h-4" />
-                        取消意向
-                      </button>
-                    </>
-                  ) : (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap gap-3">
                     <button
-                      onClick={() => setShowIntentModal(true)}
-                      disabled={isDisabled}
+                      onClick={() => toggleFavorite(item.id)}
                       className={cn(
-                        'flex items-center gap-2 px-6 py-2.5 rounded-xl font-medium transition-colors',
-                        isDisabled
-                          ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                          : 'bg-orange-500 text-white hover:bg-orange-600',
+                        'flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium transition-all',
+                        isFavorite
+                          ? 'bg-red-50 text-red-600 border border-red-200 hover:bg-red-100'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200',
                       )}
                     >
-                      <Send className="w-4 h-4" />
-                      发起置换意向
+                      <Heart className={cn('w-4 h-4', isFavorite && 'fill-current')} />
+                      {isFavorite ? '已收藏' : '收藏'}
                     </button>
-                  )}
+                    {hasPendingIntent && myIntentForThisItem ? (
+                      <>
+                        <div className="flex items-center gap-2 px-4 py-2.5 bg-emerald-50 text-emerald-700 rounded-xl font-medium">
+                          <CheckCircle className="w-4 h-4" />
+                          已发起意向
+                        </div>
+                        <button
+                          onClick={handleCancelIntent}
+                          disabled={isLoading}
+                          className="flex items-center gap-2 px-4 py-2.5 bg-slate-100 text-slate-700 rounded-xl font-medium hover:bg-slate-200 transition-colors disabled:opacity-50"
+                        >
+                          <X className="w-4 h-4" />
+                          取消意向
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        onClick={() => {
+                          if (isDisabled) return;
+                          setShowIntentModal(true);
+                        }}
+                        disabled={isDisabled}
+                        className={cn(
+                          'flex items-center gap-2 px-6 py-2.5 rounded-xl font-medium transition-colors',
+                          isDisabled
+                            ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                            : 'bg-orange-500 text-white hover:bg-orange-600',
+                        )}
+                      >
+                        <Send className="w-4 h-4" />
+                        发起置换意向
+                      </button>
+                    )}
+                  </div>
                   {isDisabled && (
-                    <p className="text-sm text-red-500 w-full">
-                      该货品已下架或违规，无法发起置换意向
-                    </p>
+                    <div className={cn(
+                      'p-3 rounded-lg text-sm flex items-center gap-2',
+                      item.status === 'offline'
+                        ? 'bg-slate-50 text-slate-600 border border-slate-200'
+                        : 'bg-red-50 text-red-700 border border-red-200',
+                    )}>
+                      <Ban className="w-4 h-4 flex-shrink-0" />
+                      {item.status === 'offline'
+                        ? '该货品已下架，无法发起置换意向。请等待发布者重新上架。'
+                        : `该货品因违规被限制展示，无法发起置换意向。${item.violationReason ? '原因：' + item.violationReason : ''}`}
+                    </div>
                   )}
                 </div>
               )}
 
               {currentRole === 'operator' && (
-                <div className="flex flex-wrap gap-3">
-                  {item.status === 'violation' ? (
-                    <button
-                      onClick={handleRestore}
-                      disabled={isLoading}
-                      className="flex items-center gap-2 px-4 py-2.5 bg-emerald-500 text-white rounded-xl font-medium hover:bg-emerald-600 transition-colors disabled:opacity-50"
-                    >
-                      <RotateCcw className="w-4 h-4" />
-                      恢复展示
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => setShowViolationModal(true)}
-                      disabled={isLoading}
-                      className="flex items-center gap-2 px-4 py-2.5 bg-red-500 text-white rounded-xl font-medium hover:bg-red-600 transition-colors disabled:opacity-50"
-                    >
-                      <AlertTriangle className="w-4 h-4" />
-                      标记违规
-                    </button>
-                  )}
+                <div className="space-y-3">
+                  <div className="flex flex-wrap gap-3">
+                    {item.status === 'violation' ? (
+                      <button
+                        onClick={handleRestore}
+                        disabled={isLoading}
+                        className="flex items-center gap-2 px-4 py-2.5 bg-emerald-500 text-white rounded-xl font-medium hover:bg-emerald-600 transition-colors disabled:opacity-50"
+                      >
+                        <RotateCcw className="w-4 h-4" />
+                        恢复展示
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => setShowViolationModal(true)}
+                        disabled={isLoading}
+                        className="flex items-center gap-2 px-4 py-2.5 bg-red-500 text-white rounded-xl font-medium hover:bg-red-600 transition-colors disabled:opacity-50"
+                      >
+                        <AlertTriangle className="w-4 h-4" />
+                        标记违规
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
             </div>

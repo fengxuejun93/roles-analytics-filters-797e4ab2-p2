@@ -4,6 +4,10 @@ export const mockUsers: User[] = [
   { id: 'user-publisher', name: '张小明', role: 'publisher', avatar: '' },
   { id: 'user-buyer', name: '李花花', role: 'buyer', avatar: '' },
   { id: 'user-operator', name: '平台运营', role: 'operator', avatar: '' },
+  { id: 'user-other-1', name: '王大锤', role: 'publisher', avatar: '' },
+  { id: 'user-other-2', name: '赵小美', role: 'publisher', avatar: '' },
+  { id: 'user-other-3', name: '刘建国', role: 'publisher', avatar: '' },
+  { id: 'user-other-4', name: '周思思', role: 'buyer', avatar: '' },
 ];
 
 export const mockItems: Item[] = [
@@ -163,3 +167,17 @@ export const mockFavorites: Favorite[] = [
 export const cities = ['全部', '北京', '上海', '广州', '深圳', '杭州', '成都', '南京'];
 export const categories = ['全部', '数码', '运动', '图书', '家电', '家居'];
 export const conditions = ['全部', '全新', '95成新', '9成新', '8成新', '7成新及以下'];
+
+export const conditionMatchMap: Record<string, string[]> = {
+  '全部': [],
+  '全新': ['全新'],
+  '95成新': ['95成新'],
+  '9成新': ['9成新'],
+  '8成新': ['8成新'],
+  '7成新及以下': ['7成新', '6成新', '5成新', '4成新', '3成新', '2成新', '1成新'],
+};
+
+export function getPublisherName(publisherId: string): string {
+  const user = mockUsers.find((u) => u.id === publisherId);
+  return user ? user.name : '未知用户';
+}

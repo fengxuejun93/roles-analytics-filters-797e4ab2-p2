@@ -87,7 +87,7 @@ export function ItemCard({ item }: ItemCardProps) {
         <div className="flex items-center justify-between text-sm">
           <span className="text-slate-500">期望：</span>
           <span className={cn('font-medium', item.expectedCategory ? 'text-orange-600' : 'text-slate-400')}>
-            {item.expectedCategory || '不限'}
+            {item.expectedCategory || '未填写'}
           </span>
         </div>
       </div>
